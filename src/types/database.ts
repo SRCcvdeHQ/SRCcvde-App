@@ -138,6 +138,7 @@ export type Database = {
           id: string;
           name: string;
           project_id: string | null;
+          unlocks_workspace: boolean;
           requires_signature: boolean;
           signature_kind: string | null;
           state: string;
@@ -155,6 +156,7 @@ export type Database = {
           id?: string;
           name: string;
           project_id?: string | null;
+          unlocks_workspace?: boolean;
           requires_signature?: boolean;
           signature_kind?: string | null;
           state?: string;
@@ -172,6 +174,7 @@ export type Database = {
           id?: string;
           name?: string;
           project_id?: string | null;
+          unlocks_workspace?: boolean;
           requires_signature?: boolean;
           signature_kind?: string | null;
           state?: string;
@@ -238,6 +241,7 @@ export type Database = {
           id: string;
           name: string;
           portal_unlocked: boolean;
+          prospect_note: string | null;
           primary_contact_name: string;
           primary_email: string;
           source_inquiry_id: string | null;
@@ -251,6 +255,7 @@ export type Database = {
           id?: string;
           name: string;
           portal_unlocked?: boolean;
+          prospect_note?: string | null;
           primary_contact_name: string;
           primary_email: string;
           source_inquiry_id?: string | null;
@@ -264,6 +269,7 @@ export type Database = {
           id?: string;
           name?: string;
           portal_unlocked?: boolean;
+          prospect_note?: string | null;
           primary_contact_name?: string;
           primary_email?: string;
           source_inquiry_id?: string | null;

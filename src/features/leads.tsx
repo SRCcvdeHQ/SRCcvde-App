@@ -196,33 +196,36 @@ export function LeadDetail({
       load();
     }
   }
-  async function inviteApplicant() {
-    setBusy(true);
-    setMessage("");
-    const { data, error } = await supabase.functions.invoke(
-      "invite-applicant",
-      { body: { inquiry_id: id } },
-    );
-    setBusy(false);
-    setMessage(
-      error
-        ? error.message
-        : data?.invitation_sent
-          ? "Applicant portal invitation sent."
-          : "Applicant account linked.",
-    );
-    if (!error) load();
-  }
-  async function convert() {
+  async function inviteToWaitingRoom() {
     if (!lead) return;
     setBusy(true);
     setMessage("");
-    const { data, error } = await supabase.rpc("convert_lead_to_client", {
-      p_inquiry_id: id,
+    const { data: clientId, error } = await supabase.rpc(
+      "convert_lead_to_client",
+      { p_inquiry_id: id },
+    );
+    if (error || !clientId) {
+      setBusy(false);
+      return setMessage(error?.message || "Could not open the waiting room.");
+    }
+    const invite = await supabase.functions.invoke("invite-client", {
+      body: { client_id: clientId },
     });
     setBusy(false);
-    if (error) setMessage(error.message);
-    else navigate("/clients/" + data);
+    if (invite.error)
+      return setMessage(
+        "Waiting room created, but the invitation email failed: " +
+          invite.error.message +
+          ". Retry from the client record.",
+      );
+    setMessage(
+      invite.data?.invitation_sent === false
+        ? "Waiting room opened for their existing account."
+        : "Waiting room opened and login invitation sent to " +
+            lead.email +
+            ".",
+    );
+    load();
   }
   if (!lead) return <p className="muted">Loading lead…</p>;
   return (
@@ -251,16 +254,13 @@ export function LeadDetail({
               </option>
             ))}
           </select>
-          <button className="ghost" disabled={busy} onClick={inviteApplicant}>
-            Invite to applicant portal
-          </button>
           {lead.status !== "won" && (
             <button
               className="primary inline"
               disabled={busy}
-              onClick={convert}
+              onClick={inviteToWaitingRoom}
             >
-              Convert to client
+              Invite to waiting room
             </button>
           )}
         </div>

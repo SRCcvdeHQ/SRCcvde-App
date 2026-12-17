@@ -134,6 +134,16 @@ export function ClientDashboard({
           .order("created_at", { ascending: false }),
       ]);
       setClient(c.data as Client & { portal_unlocked?: boolean });
+      const sourceInquiry = (c.data as { source_inquiry_id?: string | null })
+        ?.source_inquiry_id;
+      if (sourceInquiry && !inquiryId) {
+        const { data: brief } = await supabase
+          .from("project_inquiries")
+          .select("*")
+          .eq("id", sourceInquiry)
+          .maybeSingle();
+        if (brief) setInquiry(brief as Inquiry);
+      }
       const ps = (p.data || []) as Project[];
       setProjects(ps);
       setDocs((d.data || []) as DocumentRow[]);
@@ -183,7 +193,7 @@ export function ClientDashboard({
       <header className="topbar">
         <div>
           <p className="eyebrow">
-            {client?.portal_unlocked ? "Client workspace" : "Project journey"}
+            {client?.portal_unlocked ? "Client workspace" : "Waiting room"}
           </p>
           <h1>Welcome{first}.</h1>
         </div>
@@ -233,45 +243,13 @@ export function ClientDashboard({
       )}
       {!client && inquiry && <ApplicantTimeline inquiry={inquiry} />}
       {client && !client.portal_unlocked && (
-        <>
-          <section className="timeline-card">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">Pre-project workspace</p>
-                <h2>
-                  {activeProject?.phase
-                    ? label(activeProject.phase)
-                    : "Contract"}
-                </h2>
-              </div>
-              <span className="status">Workspace unlocks after execution</span>
-            </div>
-          </section>
-          <section className="two-col">
-            <article
-              className="panel client-doc-summary"
-              role="button"
-              tabIndex={0}
-              onClick={() => navigate("/documents")}
-            >
-              <p className="eyebrow">Documents</p>
-              <h2>{docs.length} shared</h2>
-              <p className="muted">
-                Proposals, scope and agreements stay attached to your project
-                journey.
-              </p>
-              <span className="summary-link">Open document vault →</span>
-            </article>
-            <article className="panel">
-              <p className="eyebrow">What happens next</p>
-              <h2>One account. No restart.</h2>
-              <p className="muted">
-                Once the agreement is fully executed, this workspace opens into
-                your project dashboard.
-              </p>
-            </article>
-          </section>
-        </>
+        <WaitingRoom
+          client={client}
+          inquiry={inquiry}
+          docs={docs}
+          requests={requests}
+          navigate={navigate}
+        />
       )}
       {client?.portal_unlocked && activeProject && (
         <>
@@ -1671,6 +1649,139 @@ export function ClientDocumentsPage({
           !loadError &&
           items.length > 0 &&
           !filteredItems.length && <Empty>No documents match this view.</Empty>}
+      </section>
+    </>
+  );
+}
+
+const WAITING_STAGES = [
+  ["Received", "We have your idea."],
+  ["Talking", "Questions, ideas and fit."],
+  ["Proposal", "Scope and price to review."],
+  ["Contract", "NDA and Service Agreement to sign."],
+  ["Signed", "We countersign, then your workspace opens."],
+] as const;
+
+function WaitingRoom({
+  client,
+  inquiry,
+  docs,
+  requests,
+  navigate,
+}: {
+  client: Client & { portal_unlocked?: boolean; prospect_note?: string | null };
+  inquiry: Inquiry | null;
+  docs: DocumentRow[];
+  requests: SignatureRequest[];
+  navigate: (p: string) => void;
+}) {
+  const proposal = docs.find((d) => d.category === "proposal"),
+    agreement = docs.find(
+      (d) =>
+        (d as DocumentRow & { unlocks_workspace?: boolean }).unlocks_workspace,
+    ),
+    current = agreement
+      ? agreement.state === "signed"
+        ? 4
+        : 3
+      : proposal
+        ? 2
+        : 1,
+    pending = requests.filter((r) => r.status === "pending");
+  return (
+    <>
+      <section className="timeline-card waiting-room">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Before we build</p>
+            <h2>{WAITING_STAGES[current][0]}</h2>
+            <p className="muted">
+              {client.prospect_note || WAITING_STAGES[current][1]}
+            </p>
+          </div>
+          <span className="status">
+            {current === 4 ? "Awaiting countersignature" : "Pre-client"}
+          </span>
+        </div>
+        <div className="timeline">
+          {WAITING_STAGES.map(([name], i) => (
+            <div
+              className={i < current ? "done" : i === current ? "current" : ""}
+              key={name}
+            >
+              <i />
+              <b>{name}</b>
+              <small>
+                {i < current ? "Complete" : i === current ? "Now" : "Upcoming"}
+              </small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="two-col">
+        <article className="panel">
+          <p className="eyebrow">Your idea</p>
+          <h2>{inquiry?.company || inquiry?.project_type || "Your project"}</h2>
+          {inquiry ? (
+            <>
+              <p className="muted">
+                {label(inquiry.project_type)} · {inquiry.timeline}
+              </p>
+              <p className="prewrap">{inquiry.details}</p>
+            </>
+          ) : (
+            <p className="muted">Your project brief will appear here.</p>
+          )}
+          <button
+            className="ghost inline"
+            onClick={() => navigate("/deliverables")}
+          >
+            Add photos or files →
+          </button>
+        </article>
+        <article className="panel">
+          <p className="eyebrow">Talk to SRCcvde</p>
+          <h2>Questions? Send a message.</h2>
+          <p className="muted">
+            Everything about your project stays in one place, and you get an
+            email when we reply.
+          </p>
+          <button
+            className="primary inline"
+            onClick={() => navigate("/messages")}
+          >
+            Open messages →
+          </button>
+        </article>
+      </section>
+      <section className="panel">
+        <div className="section-head">
+          <div>
+            <p className="eyebrow">Documents</p>
+            <h2>
+              {pending.length
+                ? pending.length === 1
+                  ? "One document is ready for you."
+                  : pending.length + " documents are ready for you."
+                : docs.length
+                  ? "Nothing to sign right now."
+                  : "Your proposal and agreements will appear here."}
+            </h2>
+          </div>
+          <button
+            className="ghost inline"
+            onClick={() => navigate("/documents")}
+          >
+            All documents →
+          </button>
+        </div>
+        {pending.map((r) => (
+          <SignatureCard key={r.id} request={r} navigate={navigate} />
+        ))}
+        <p className="muted">
+          Your full project workspace opens once the Service Agreement is signed
+          by you and countersigned by SRCcvde. Same login, nothing to restart.
+        </p>
       </section>
     </>
   );

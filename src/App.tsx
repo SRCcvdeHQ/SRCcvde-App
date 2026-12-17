@@ -123,17 +123,29 @@ const AdminOverview = lazy(() =>
   })),
 );
 
+const WAITING_ROOM_ROUTES = [
+  "/",
+  "/messages",
+  "/deliverables",
+  "/documents",
+  "/notifications",
+];
+
 export function ClientRouter({
   route,
   profile,
   navigate,
+  locked = false,
 }: {
+  locked?: boolean;
   route: string;
   profile: Profile | null;
   navigate: (p: string) => void;
 }) {
   const sign = route.match(/^\/documents\/([0-9a-f-]+)$/i);
   if (sign) return <SignDocumentPage requestId={sign[1]} navigate={navigate} />;
+  if (locked && !WAITING_ROOM_ROUTES.includes(route))
+    return <ClientDashboard profile={profile} navigate={navigate} />;
   if (route === "/project") return <ClientProjectPage />;
   if (route === "/actions") return <ClientActionsPage navigate={navigate} />;
   if (route === "/messages") return <ClientMessagesPage />;
@@ -199,7 +211,8 @@ export default function App() {
     [mobileNav, setMobileNav] = useState(false),
     [accessLoading, setAccessLoading] = useState(false),
     [accessError, setAccessError] = useState(""),
-    [online, setOnline] = useState(() => navigator.onLine);
+    [online, setOnline] = useState(() => navigator.onLine),
+    [clientLocked, setClientLocked] = useState(false);
   useEffect(() => {
     const pop = () => {
       setRoute(path());
@@ -348,6 +361,27 @@ export default function App() {
     () => (membership?.status === "active" ? membership : null),
     [membership],
   );
+  useEffect(() => {
+    if (active?.role !== "client") return setClientLocked(false);
+    let cancelled = false;
+    (async () => {
+      const { data: cm } = await supabase
+        .from("client_memberships")
+        .select("client_id")
+        .limit(1);
+      const clientId = cm?.[0]?.client_id;
+      if (!clientId) return;
+      const { data } = await supabase
+        .from("clients")
+        .select("portal_unlocked")
+        .eq("id", clientId)
+        .maybeSingle();
+      if (!cancelled) setClientLocked(data ? !data.portal_unlocked : false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [active?.role, session?.user.id]);
   const workspaceRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const section =
@@ -526,6 +560,7 @@ export default function App() {
       )}
       <Sidebar
         role={active.role}
+        locked={clientLocked}
         current={route}
         navigate={navigate}
         mobileOpen={mobileNav}
@@ -540,7 +575,12 @@ export default function App() {
       >
         {active.role === "client" ? (
           <Suspense fallback={<p role="status">Loading workspace…</p>}>
-            <ClientRouter route={route} profile={profile} navigate={navigate} />
+            <ClientRouter
+              route={route}
+              profile={profile}
+              navigate={navigate}
+              locked={clientLocked}
+            />
           </Suspense>
         ) : (
           <Suspense fallback={<p role="status">Loading workspace…</p>}>
