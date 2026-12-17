@@ -32,7 +32,7 @@
     "supabase": "2.120.0",
     "typescript": "5.9.3",
     "vite": "^6.4.6",
-    "wrangler": "^4.175.0"
+    "wrangler": "^4.173.0"
   },
   "engines": {
     "node": ">=22"
