@@ -6870,3 +6870,23 @@ body {
     min-height: 48px;
   }
 }
+
+/* Waiting room (pre-client) */
+.prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.prospect-note textarea {
+  width: 100%;
+  margin-top: 12px;
+}
+.waiting-room .timeline {
+  margin-top: 20px;
+}

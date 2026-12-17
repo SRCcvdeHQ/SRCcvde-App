@@ -82,7 +82,9 @@ export function Sidebar({
   onSignOut,
   mobileOpen = false,
   onNavigate,
+  locked = false,
 }: {
+  locked?: boolean;
   role: Role;
   current: string;
   navigate: (p: string) => void;
@@ -103,18 +105,26 @@ export function Sidebar({
         ["Activity", "/activity"],
         ["Notifications", "/notifications"],
       ]
-    : [
-        ["Overview", "/"],
-        ["Project", "/project"],
-        ["Actions", "/actions"],
-        ["Messages", "/messages"],
-        ["Deliverables", "/deliverables"],
-        ["Handoff", "/handoff"],
-        ["Billing", "/billing"],
-        ["Documents", "/documents"],
-        ["Activity", "/activity"],
-        ["Notifications", "/notifications"],
-      ];
+    : locked
+      ? [
+          ["Waiting room", "/"],
+          ["Messages", "/messages"],
+          ["Files", "/deliverables"],
+          ["Documents", "/documents"],
+          ["Notifications", "/notifications"],
+        ]
+      : [
+          ["Overview", "/"],
+          ["Project", "/project"],
+          ["Actions", "/actions"],
+          ["Messages", "/messages"],
+          ["Deliverables", "/deliverables"],
+          ["Handoff", "/handoff"],
+          ["Billing", "/billing"],
+          ["Documents", "/documents"],
+          ["Activity", "/activity"],
+          ["Notifications", "/notifications"],
+        ];
   return (
     <aside
       id="workspace-navigation"

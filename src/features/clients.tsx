@@ -625,6 +625,8 @@ export function ClientDetail({
       p_category: docCategory,
       p_content: docContent,
       p_signature_kind: docKind,
+      p_unlocks_workspace:
+        !client?.portal_unlocked && docTemplate === "service-agreement",
     });
     setBusy(false);
     if (error) setMessage(error.message);
@@ -1196,10 +1198,19 @@ export function ClientDetail({
           detail={
             client.portal_unlocked
               ? "Full workspace unlocked"
-              : "Pre-project experience"
+              : "Waiting room · unlocks when the Service Agreement is countersigned"
           }
         />
       </section>
+      {!client.portal_unlocked && (
+        <ProspectNoteEditor
+          clientId={id}
+          initial={
+            (client as { prospect_note?: string | null }).prospect_note || ""
+          }
+          onSaved={load}
+        />
+      )}
       {projects.length > 1 && (
         <section className="panel admin-project-context">
           <div>
@@ -1946,5 +1957,59 @@ export function ClientDetail({
         </aside>
       </div>
     </>
+  );
+}
+
+function ProspectNoteEditor({
+  clientId,
+  initial,
+  onSaved,
+}: {
+  clientId: string;
+  initial: string;
+  onSaved: () => void;
+}) {
+  const [note, setNote] = useState(initial),
+    [saving, setSaving] = useState(false),
+    [status, setStatus] = useState("");
+  useEffect(() => setNote(initial), [initial]);
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setStatus("");
+    const { error } = await supabase
+      .from("clients")
+      .update({ prospect_note: note.trim() || null })
+      .eq("id", clientId);
+    setSaving(false);
+    setStatus(error ? error.message : "Shown in their waiting room.");
+    if (!error) onSaved();
+  }
+  return (
+    <form className="panel prospect-note" onSubmit={save}>
+      <p className="eyebrow">Waiting room</p>
+      <h2>Note to this prospect</h2>
+      <p className="muted">
+        A short status line at the top of their waiting room, like "Reviewing
+        your idea, proposal coming Friday."
+      </p>
+      <textarea
+        value={note}
+        maxLength={280}
+        rows={2}
+        onChange={(e) => setNote(e.target.value)}
+        aria-label="Note shown in the prospect's waiting room"
+      />
+      <div className="inline-actions">
+        <button className="primary inline" disabled={saving}>
+          {saving ? "Saving…" : "Save note"}
+        </button>
+        {status && (
+          <span className="muted" role="status">
+            {status}
+          </span>
+        )}
+      </div>
+    </form>
   );
 }
