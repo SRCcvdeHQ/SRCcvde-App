@@ -32,7 +32,7 @@ Both repos: open a PR → **Checks** must pass (`npm audit --audit-level=high`, 
 
 - **Data:** all October test data was wiped (inquiries, clients, projects, documents, signatures, invoices, test logins). Only the owner account remains. Storage buckets (`project-deliverables`, `executed-documents`, `billing-invoices`, `billing-receipts`, `handoff-archives`) were recreated private with their access policies. Size limits other than `handoff-archives` are best guesses.
 - **Website:** redesign live (Nov 22). Intake form fixed and verified end-to-end on Dec 17 (test lead landed, then wiped).
-- **Website UX review (Dec 24):** PR #11 on `SRCcvdeHQ/SRCcvde` (CI green, awaiting merge + deploy): pricing one column on phones, sticky mobile "Start a project" button, readable buttons/labels, tighter mobile spacing, removed the false "first 10 clients" launch-pricing copy (prices are permanent), added a "Why are your prices so low?" FAQ, trimmed em dashes. Brand voice stays "we" (team); no founder photo.
+- **Website UX review (Dec 24):** PR #11 on `SRCcvdeHQ/SRCcvde` (merged Dec 24, Members plan marked Recommended; **deploy blocked**: the website repo's `CLOUDFLARE_API_TOKEN` is still the pre-roll token, Cloudflare auth error 10000): pricing one column on phones, sticky mobile "Start a project" button, readable buttons/labels, tighter mobile spacing, removed the false "first 10 clients" launch-pricing copy (prices are permanent), added a "Why are your prices so low?" FAQ, trimmed em dashes. Brand voice stays "we" (team); no founder photo.
 - **Waiting room (PR #40, live):**
   - Lead → **Invite to waiting room** (one click): creates a locked client workspace (`clients.portal_unlocked = false`) + project in Discovery, and emails the login.
   - Prospect sees: stages (Received → Talking → Proposal → Contract → Signed), your note (`clients.prospect_note`, edited on the client page), their brief, Messages, Files, Documents. Locked accounts only reach those routes.
@@ -50,7 +50,7 @@ Both repos: open a PR → **Checks** must pass (`npm audit --audit-level=high`, 
 
 ## Next steps (in order)
 
-0. **Website:** merge + deploy PR #11, then the "wow factor" pass: replace the generic AI-studio look (wireframe hero, serif italic, § / FIG labels), real work in the hero, real Science By Hugs screenshot, client quote (real words only), pick a "Recommended" plan.
+0. **Website:** update the website repo's `CLOUDFLARE_API_TOKEN` secret, re-run Deploy Cloudflare Pages, then the "wow factor" pass: replace the generic AI-studio look (wireframe hero, serif italic, § / FIG labels), real work in the hero, real Science By Hugs screenshot, client quote (real words only), pick a "Recommended" plan.
 1. **Live test of the waiting room** with a second email: submit form → invite → sign NDA + Service Agreement → countersign NDA (stays locked) → countersign Agreement (unlocks). Then delete the test records.
 2. **Messages:** turn the client message log into a real two-way chat with email alerts on new messages (works for prospects and clients).
 3. **Billing model:** single end-of-project invoice, hand-off locked until paid, 30-day unpaid archive, live PayPal with Apple Pay/Google Pay (needs Apple domain verification).
